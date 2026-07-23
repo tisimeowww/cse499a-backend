@@ -1,0 +1,7 @@
+import { NextResponse } from "next/server"; import { AppError } from "@/src/errors/app-error"; import { randomUUID } from "node:crypto";
+export const getRequestId=(r?:Request)=>r?.headers.get("x-request-id")||randomUUID();
+const meta=(id:string)=>({requestId:id,timestamp:new Date().toISOString()});
+export function successResponse(data:unknown,message="Request successful",status=200,id=randomUUID()){return NextResponse.json({success:true,message,data,meta:meta(id)},{status});}
+export function paginatedResponse(data:unknown[],page:number,limit:number,total:number,message="Records retrieved successfully",id=randomUUID()){return NextResponse.json({success:true,message,data,pagination:{page,limit,total,totalPages:Math.ceil(total/limit),hasNextPage:page*limit<total,hasPreviousPage:page>1},meta:meta(id)});}
+export function errorResponse(err:unknown,id=randomUUID()){const e=err instanceof AppError?err:new AppError("INTERNAL_SERVER_ERROR",500,"Internal server error"); return NextResponse.json({success:false,error:{code:e.code,message:e.message,...(e.details?{details:e.details}:{})},meta:meta(id)},{status:e.status});}
+export function withErrorHandling<T extends unknown[]>(fn:(...args:T)=>Promise<Response>){return async(...args:T)=>{const req=args[0] instanceof Request?args[0] as Request:undefined; const id=getRequestId(req); try{return await fn(...args);}catch(e){console.error(JSON.stringify({level:"error",requestId:id,message:e instanceof Error?e.message:"Unknown error"}));return errorResponse(e,id);}}}

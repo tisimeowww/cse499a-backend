@@ -1,0 +1,3089 @@
+You are a senior backend architect and TypeScript engineer.
+
+Build a complete, production-structured backend for my university final-year project.
+
+PROJECT NAME
+
+SafeChild AI
+
+FULL PROJECT TITLE
+
+AI-Enhanced Screenless Smart Child Safety Wearable for Bangladesh Using Multimodal Sensor Fusion and Real-Time Safety Status Prediction
+
+PROJECT PURPOSE
+
+SafeChild AI is a screenless child-safety wearable inspired by WHOOP-style wearable devices.
+
+The wearable continuously collects:
+
+- GPS location
+- Heart rate
+- Body or skin temperature
+- Accelerometer data
+- Gyroscope data
+- Fall-detection information
+- SOS button status
+- Battery level
+- Device connectivity information
+- Tamper or device-removal information
+
+The wearable sends sensor data through GSM/GPRS to the backend.
+
+The backend must:
+
+1. Authenticate guardians.
+2. Authenticate wearable devices.
+3. Pair guardians with devices.
+4. Store children and emergency-contact information.
+5. Receive wearable telemetry.
+6. Store current and historical locations.
+7. Manage geofences and safe zones.
+8. Detect geofence entry and exit.
+9. evaluate sensor data.
+10. Generate safety statuses.
+11. Create emergency alerts.
+12. Send alerts to the guardian application.
+13. Maintain a timeline of important events.
+14. Provide dashboard summaries.
+15. Support device health monitoring.
+16. Support an external AI model later.
+17. Work as a REST API for a Flutter application.
+18. Be deployable on Vercel.
+19. Use MongoDB Atlas.
+20. Include a minimal backend information/status page only.
+
+Do not build a full Next.js frontend.
+
+Use Next.js only for:
+
+- REST API Route Handlers
+- Server-side backend logic
+- A very simple backend status page
+- API documentation or endpoint overview page
+
+TECHNOLOGY STACK
+
+Use:
+
+- Next.js with App Router
+- TypeScript
+- MongoDB Atlas
+- Official MongoDB Node.js driver
+- Zod for request validation
+- jose for JWT signing and verification
+- bcryptjs for password hashing
+- nanoid or crypto.randomUUID for secure identifiers
+- Native Web Request and Response APIs
+- NextResponse where appropriate
+- Vitest or Jest for testing
+- ESLint
+- Prettier
+
+Do not use:
+
+- Firebase
+- Supabase
+- Prisma
+- SQL
+- Express
+- NestJS
+- GraphQL
+- A full frontend framework
+- Mongoose unless absolutely necessary
+- NextAuth/Auth.js
+- Hardcoded secrets
+
+Use the official MongoDB driver and create a clean repository/service architecture.
+
+GENERAL IMPLEMENTATION RULES
+
+1. Use strict TypeScript.
+2. Avoid the any type.
+3. Every endpoint must validate input.
+4. Every endpoint must return a consistent JSON structure.
+5. Use correct HTTP status codes.
+6. Use centralized error handling.
+7. Use reusable authentication helpers.
+8. Use role-based authorization.
+9. Protect sensitive fields.
+10. Never return password hashes, token hashes, device secret hashes, or private internal fields.
+11. Add pagination to all list endpoints.
+12. Add filtering and sorting where appropriate.
+13. Add database indexes.
+14. Add rate limiting.
+15. Add logging.
+16. Add audit logs for sensitive actions.
+17. Add security headers.
+18. Add CORS configuration.
+19. Include clear README documentation.
+20. Include an environment-variable example file.
+21. Include seed scripts and sample data.
+22. Include automated tests.
+23. Make the application deployable on Vercel without modification.
+24. Do not leave core routes as pseudocode or TODO placeholders.
+25. Generate complete working code file by file.
+
+BACKEND ARCHITECTURE
+
+Use this architecture:
+
+app/
+  api/
+    v1/
+      auth/
+      users/
+      children/
+      devices/
+      telemetry/
+      locations/
+      geofences/
+      alerts/
+      safety/
+      dashboard/
+      timeline/
+      emergency-contacts/
+      notifications/
+      admin/
+      health/
+  page.tsx
+  layout.tsx
+
+src/
+  config/
+  constants/
+  db/
+  repositories/
+  services/
+  validators/
+  middleware/
+  auth/
+  security/
+  notifications/
+  ai/
+  utils/
+  types/
+  errors/
+
+scripts/
+  create-indexes.ts
+  seed.ts
+
+tests/
+  unit/
+  integration/
+
+Use separation of concerns:
+
+Route Handler
+→ Input validation
+→ Authentication/authorization
+→ Service layer
+→ Repository layer
+→ MongoDB
+→ Standard API response
+
+MINIMAL BACKEND PAGE
+
+Create a minimal page at `/`.
+
+It must only show:
+
+- SafeChild AI Backend
+- Environment
+- API version
+- Backend status
+- MongoDB connection status
+- Current server time
+- Link to `/api/v1/health`
+- List of major API groups
+- A warning that this server is an API backend and not the guardian application
+
+Do not expose secrets, database names, tokens, internal logs, or environment-variable values.
+
+API RESPONSE FORMAT
+
+All successful API responses must follow:
+
+{
+  "success": true,
+  "message": "Human-readable message",
+  "data": {},
+  "meta": {
+    "requestId": "unique-request-id",
+    "timestamp": "ISO-8601 timestamp"
+  }
+}
+
+Paginated responses must include:
+
+{
+  "success": true,
+  "message": "Records retrieved successfully",
+  "data": [],
+  "pagination": {
+    "page": 1,
+    "limit": 20,
+    "total": 100,
+    "totalPages": 5,
+    "hasNextPage": true,
+    "hasPreviousPage": false
+  },
+  "meta": {
+    "requestId": "unique-request-id",
+    "timestamp": "ISO-8601 timestamp"
+  }
+}
+
+Error responses must follow:
+
+{
+  "success": false,
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Validation failed",
+    "details": [
+      {
+        "field": "email",
+        "message": "Invalid email address"
+      }
+    ]
+  },
+  "meta": {
+    "requestId": "unique-request-id",
+    "timestamp": "ISO-8601 timestamp"
+  }
+}
+
+Create reusable helpers:
+
+- successResponse()
+- paginatedResponse()
+- errorResponse()
+- withErrorHandling()
+- getRequestId()
+
+AUTHENTICATION DESIGN
+
+There are two separate authentication systems:
+
+1. Guardian/user authentication
+2. Wearable-device authentication
+
+==================================================
+1. GUARDIAN AUTHENTICATION
+==================================================
+
+Implement email and password authentication.
+
+Use:
+
+- bcryptjs password hashing
+- Short-lived JWT access token
+- Long-lived refresh token
+- Refresh-token rotation
+- Reuse detection
+- Logout from current device
+- Logout from all devices
+- Email-verification token
+- Password-reset token
+
+Access token:
+
+- Expiration: 15 minutes
+- Signed using JWT_ACCESS_SECRET
+- Include:
+  - sub: user ID
+  - email
+  - role
+  - sessionId
+  - tokenType: access
+
+Refresh token:
+
+- Expiration: 30 days
+- Random cryptographically secure opaque token
+- Store only a SHA-256 hash in MongoDB
+- Rotate it whenever refreshed
+- Revoke the old token
+- Detect reuse of an already-rotated token
+- On reuse detection, revoke the entire session family
+
+Authentication endpoints:
+
+POST /api/v1/auth/register
+
+Input:
+
+{
+  "fullName": "Guardian Name",
+  "email": "guardian@example.com",
+  "phone": "+8801XXXXXXXXX",
+  "password": "Strong password",
+  "confirmPassword": "Strong password"
+}
+
+Responsibilities:
+
+- Validate Bangladesh and international phone formats.
+- Normalize email.
+- Normalize phone.
+- Check duplicate email.
+- Check duplicate phone.
+- Hash password.
+- Create guardian account.
+- Generate email-verification token.
+- Return safe user information.
+- Do not automatically return sensitive tokens in production unless configured.
+
+POST /api/v1/auth/login
+
+Input:
+
+{
+  "email": "guardian@example.com",
+  "password": "password",
+  "deviceName": "Samsung S24 Ultra"
+}
+
+Responsibilities:
+
+- Verify account.
+- Verify password.
+- Apply failed-login protection.
+- Reject disabled accounts.
+- Create session.
+- Return access token and refresh token.
+- Record IP, user agent, and last login.
+
+POST /api/v1/auth/refresh
+
+Input:
+
+{
+  "refreshToken": "opaque-refresh-token"
+}
+
+Responsibilities:
+
+- Hash token.
+- Find session.
+- Verify token is not revoked or expired.
+- Rotate refresh token.
+- Return new access and refresh tokens.
+- Implement reuse detection.
+
+POST /api/v1/auth/logout
+
+- Requires access token.
+- Revoke current session.
+
+POST /api/v1/auth/logout-all
+
+- Requires access token.
+- Revoke all sessions for the user.
+
+POST /api/v1/auth/verify-email/request
+
+- Generate a new email-verification token.
+- Rate limit this endpoint.
+
+POST /api/v1/auth/verify-email/confirm
+
+Input:
+
+{
+  "token": "verification-token"
+}
+
+POST /api/v1/auth/forgot-password
+
+Input:
+
+{
+  "email": "guardian@example.com"
+}
+
+Always return a neutral response whether the email exists or not.
+
+POST /api/v1/auth/reset-password
+
+Input:
+
+{
+  "token": "reset-token",
+  "newPassword": "new-password",
+  "confirmPassword": "new-password"
+}
+
+Responsibilities:
+
+- Validate reset token.
+- Change password.
+- Revoke every existing session.
+- Record an audit event.
+
+GET /api/v1/auth/me
+
+- Return the authenticated guardian profile.
+
+PATCH /api/v1/auth/change-password
+
+Input:
+
+{
+  "currentPassword": "old",
+  "newPassword": "new",
+  "confirmPassword": "new"
+}
+
+==================================================
+2. DEVICE AUTHENTICATION
+==================================================
+
+Wearable devices must not use guardian JWT login.
+
+Every registered wearable device has:
+
+- Public device ID
+- Device API key or device secret
+- Hashed device secret in MongoDB
+- Pairing status
+- Activation status
+- Last seen time
+- Firmware version
+- Hardware version
+
+Device sends these headers:
+
+X-Device-ID: public-device-id
+X-Device-Key: raw-device-secret
+X-Timestamp: unix-timestamp
+X-Nonce: unique-request-nonce
+X-Signature: HMAC-SHA256 signature
+
+Preferred secure design:
+
+signaturePayload =
+HTTP_METHOD + "\n" +
+REQUEST_PATH + "\n" +
+TIMESTAMP + "\n" +
+NONCE + "\n" +
+SHA256_REQUEST_BODY
+
+Calculate signature using the device secret.
+
+The backend must:
+
+- Verify device ID.
+- Verify timestamp is within a five-minute window.
+- Reject reused nonce values.
+- Calculate and compare HMAC signatures using timing-safe comparison.
+- Check device activation status.
+- Check whether device is blocked.
+- Record the device’s last-seen timestamp.
+- Apply separate device rate limits.
+
+For prototype compatibility, also support a development-only simplified mode:
+
+Authorization: DeviceKey DEVICE_ID:DEVICE_SECRET
+
+This simplified mode must be disabled in production by default.
+
+Device endpoints must use device authentication rather than guardian authentication.
+
+ROLE SYSTEM
+
+Create the following roles:
+
+- guardian
+- co_guardian
+- admin
+- super_admin
+
+Permissions:
+
+Guardian:
+
+- Manage own profile
+- Manage own children
+- Pair own devices
+- View own child data
+- Manage geofences
+- View alerts
+- Acknowledge alerts
+- Manage emergency contacts
+- Manage notification preferences
+
+Co-guardian:
+
+- View assigned children
+- View assigned device data
+- Receive alerts
+- Acknowledge alerts if permission is granted
+- Cannot delete the primary child profile
+- Cannot transfer device ownership
+
+Admin:
+
+- Manage devices
+- View system-level operational data
+- Manage flagged accounts
+- View audit events
+- Cannot view passwords, secrets, or raw authentication tokens
+
+Super admin:
+
+- Full administration
+- Manage admin accounts
+- Block and unblock devices
+- Disable accounts
+- Review system health
+
+Create reusable authorization functions:
+
+- requireAuth()
+- requireRole()
+- requireAnyRole()
+- requireChildAccess()
+- requireDeviceAccess()
+- requirePrimaryGuardian()
+
+MONGODB CONNECTION
+
+Create:
+
+src/db/mongodb.ts
+
+Requirements:
+
+- Use MongoClient from mongodb.
+- Cache and reuse the MongoClient in development.
+- Reuse a single client promise.
+- Do not create a fresh client for every request.
+- Configure sensible serverless options.
+- Validate MONGODB_URI.
+- Export getDatabase().
+- Export getCollection().
+- Include pingDatabase().
+- Do not close the client after every request.
+
+Suggested options:
+
+- maxPoolSize appropriate for a serverless prototype
+- minPoolSize: 0
+- maxIdleTimeMS
+- serverSelectionTimeoutMS
+- retryWrites: true
+- appName: SafeChildAI
+
+DATABASE COLLECTIONS
+
+Create constants for all collection names.
+
+Use the following collections.
+
+==================================================
+1. users
+==================================================
+
+Fields:
+
+{
+  _id,
+  fullName,
+  email,
+  emailNormalized,
+  phone,
+  phoneNormalized,
+  passwordHash,
+  role,
+  status,
+  emailVerified,
+  phoneVerified,
+  avatarUrl,
+  preferredLanguage,
+  timezone,
+  lastLoginAt,
+  failedLoginAttempts,
+  lockedUntil,
+  createdAt,
+  updatedAt,
+  deletedAt
+}
+
+Status values:
+
+- active
+- pending_verification
+- suspended
+- disabled
+- deleted
+
+Indexes:
+
+- Unique emailNormalized
+- Unique phoneNormalized where phone exists
+- role
+- status
+- createdAt
+
+Implement soft deletion.
+
+==================================================
+2. user_sessions
+==================================================
+
+Fields:
+
+{
+  _id,
+  userId,
+  sessionId,
+  tokenFamilyId,
+  refreshTokenHash,
+  previousTokenHash,
+  deviceName,
+  userAgent,
+  ipAddress,
+  createdAt,
+  lastUsedAt,
+  expiresAt,
+  revokedAt,
+  revokedReason,
+  replacedBySessionTokenId
+}
+
+Indexes:
+
+- userId
+- sessionId unique
+- refreshTokenHash unique
+- tokenFamilyId
+- TTL index on expiresAt
+
+==================================================
+3. auth_tokens
+==================================================
+
+Used for:
+
+- Email verification
+- Password reset
+- Phone verification
+
+Fields:
+
+{
+  _id,
+  userId,
+  purpose,
+  tokenHash,
+  createdAt,
+  expiresAt,
+  usedAt,
+  metadata
+}
+
+Purpose values:
+
+- email_verification
+- password_reset
+- phone_verification
+
+Indexes:
+
+- tokenHash unique
+- userId and purpose
+- TTL on expiresAt
+
+==================================================
+4. children
+==================================================
+
+Fields:
+
+{
+  _id,
+  primaryGuardianId,
+  fullName,
+  nickname,
+  dateOfBirth,
+  gender,
+  bloodGroup,
+  profilePhotoUrl,
+  medicalNotesEncrypted,
+  allergiesEncrypted,
+  medicationsEncrypted,
+  schoolName,
+  schoolAddress,
+  status,
+  activeDeviceId,
+  guardianAccess,
+  createdAt,
+  updatedAt,
+  deletedAt
+}
+
+guardianAccess array:
+
+[
+  {
+    userId,
+    relationship,
+    permissions: {
+      viewLocation,
+      viewHealth,
+      receiveAlerts,
+      acknowledgeAlerts,
+      manageGeofences
+    },
+    addedAt
+  }
+]
+
+Child status values:
+
+- active
+- inactive
+- archived
+
+Implement privacy protection for medical information.
+
+Indexes:
+
+- primaryGuardianId
+- guardianAccess.userId
+- activeDeviceId
+- status
+
+==================================================
+5. devices
+==================================================
+
+Fields:
+
+{
+  _id,
+  deviceId,
+  deviceName,
+  deviceSecretHash,
+  secretVersion,
+  status,
+  pairingStatus,
+  pairedChildId,
+  ownerGuardianId,
+  hardwareVersion,
+  firmwareVersion,
+  serialNumber,
+  imei,
+  simNumber,
+  batteryLevel,
+  charging,
+  networkType,
+  signalStrength,
+  lastSeenAt,
+  lastTelemetryAt,
+  lastLocationAt,
+  lastIpAddress,
+  currentLocation,
+  sensorCapabilities,
+  configuration,
+  blockedReason,
+  activatedAt,
+  pairedAt,
+  createdAt,
+  updatedAt
+}
+
+Status:
+
+- manufactured
+- active
+- inactive
+- blocked
+- maintenance
+- retired
+
+Pairing status:
+
+- unpaired
+- pairing_pending
+- paired
+
+currentLocation:
+
+{
+  type: "Point",
+  coordinates: [longitude, latitude],
+  accuracy,
+  recordedAt
+}
+
+sensorCapabilities:
+
+{
+  gps,
+  heartRate,
+  temperature,
+  accelerometer,
+  gyroscope,
+  sosButton,
+  tamperDetection
+}
+
+configuration:
+
+{
+  telemetryIntervalSeconds,
+  locationIntervalSeconds,
+  emergencyIntervalSeconds,
+  heartRateMin,
+  heartRateMax,
+  temperatureMin,
+  temperatureMax,
+  fallDetectionEnabled,
+  tamperDetectionEnabled
+}
+
+Indexes:
+
+- deviceId unique
+- serialNumber unique sparse
+- imei unique sparse
+- ownerGuardianId
+- pairedChildId
+- status
+- 2dsphere index on currentLocation
+
+==================================================
+6. device_pairing_codes
+==================================================
+
+Fields:
+
+{
+  _id,
+  deviceId,
+  pairingCodeHash,
+  createdBy,
+  expiresAt,
+  usedAt,
+  pairedByUserId,
+  pairingAttemptCount,
+  createdAt
+}
+
+Requirements:
+
+- Pairing codes expire after ten minutes.
+- Pairing codes are one-time use.
+- Store only hashed codes.
+- Apply attempt limits.
+- Add TTL index to expiresAt.
+
+==================================================
+7. telemetry
+==================================================
+
+This is the main time-series-like sensor-data collection.
+
+Fields:
+
+{
+  _id,
+  deviceId,
+  childId,
+  recordedAt,
+  receivedAt,
+  sequenceNumber,
+  heartRate,
+  temperature,
+  accelerometer: {
+    x,
+    y,
+    z,
+    magnitude
+  },
+  gyroscope: {
+    x,
+    y,
+    z
+  },
+  fall: {
+    detected,
+    confidence,
+    impactMagnitude
+  },
+  sos: {
+    pressed,
+    pressDurationMs
+  },
+  tamper: {
+    detected,
+    type
+  },
+  battery: {
+    percentage,
+    charging,
+    voltage
+  },
+  network: {
+    type,
+    signalStrength
+  },
+  location: {
+    type: "Point",
+    coordinates: [longitude, latitude],
+    accuracy,
+    speed,
+    heading,
+    altitude
+  },
+  rawSafetySignals,
+  ingestionVersion,
+  createdAt
+}
+
+Validation:
+
+- Latitude: -90 to 90
+- Longitude: -180 to 180
+- Heart rate must use a realistic configurable range.
+- Temperature must use a realistic configurable range.
+- Reject malformed sensor values.
+- Permit missing optional sensors.
+- Validate timestamp drift.
+- Prevent duplicate deviceId and sequenceNumber combinations.
+
+Indexes:
+
+- deviceId and recordedAt descending
+- childId and recordedAt descending
+- deviceId and sequenceNumber unique
+- recordedAt
+- location 2dsphere
+- sos.pressed
+- fall.detected
+- tamper.detected
+
+Retention:
+
+Make telemetry retention configurable with TELEMETRY_RETENTION_DAYS.
+
+Create a TTL index only when configured.
+
+Do not automatically delete emergency-related records before they are summarized into safety events.
+
+==================================================
+8. locations
+==================================================
+
+Store normalized location history separately for efficient map queries.
+
+Fields:
+
+{
+  _id,
+  deviceId,
+  childId,
+  location: {
+    type: "Point",
+    coordinates: [longitude, latitude]
+  },
+  accuracy,
+  speed,
+  heading,
+  altitude,
+  source,
+  recordedAt,
+  receivedAt,
+  geofenceResults,
+  createdAt
+}
+
+Source:
+
+- gps
+- network
+- manual
+- emergency
+
+Indexes:
+
+- childId and recordedAt descending
+- deviceId and recordedAt descending
+- 2dsphere on location
+- recordedAt
+
+==================================================
+9. geofences
+==================================================
+
+Fields:
+
+{
+  _id,
+  childId,
+  guardianId,
+  name,
+  description,
+  type,
+  center,
+  radiusMeters,
+  polygon,
+  schedule,
+  alertOnEntry,
+  alertOnExit,
+  active,
+  priority,
+  createdAt,
+  updatedAt,
+  deletedAt
+}
+
+Support:
+
+Circular geofence:
+
+{
+  type: "circle",
+  center: {
+    type: "Point",
+    coordinates: [longitude, latitude]
+  },
+  radiusMeters: 200
+}
+
+Polygon geofence:
+
+{
+  type: "polygon",
+  polygon: {
+    type: "Polygon",
+    coordinates: [...]
+  }
+}
+
+Schedule:
+
+{
+  enabled,
+  timezone,
+  daysOfWeek,
+  startTime,
+  endTime
+}
+
+Indexes:
+
+- childId
+- guardianId
+- active
+- center 2dsphere
+- polygon 2dsphere
+
+==================================================
+10. geofence_states
+==================================================
+
+Tracks the current child state for every geofence.
+
+Fields:
+
+{
+  _id,
+  childId,
+  geofenceId,
+  deviceId,
+  state,
+  lastTransitionAt,
+  lastCheckedAt,
+  lastLocationId,
+  createdAt,
+  updatedAt
+}
+
+State:
+
+- inside
+- outside
+- unknown
+
+Unique index:
+
+- childId and geofenceId
+
+==================================================
+11. safety_assessments
+==================================================
+
+Fields:
+
+{
+  _id,
+  childId,
+  deviceId,
+  telemetryId,
+  evaluatedAt,
+  modelName,
+  modelVersion,
+  evaluationMethod,
+  features,
+  ruleResults,
+  aiResult,
+  safetyScore,
+  safetyStatus,
+  confidence,
+  contributingFactors,
+  recommendedAction,
+  createdAt
+}
+
+evaluationMethod:
+
+- rule_engine
+- external_ai
+- hybrid
+
+Safety score:
+
+0 to 100
+
+Safety status:
+
+- SAFE
+- WARNING
+- ALERT
+- EMERGENCY
+
+Example interpretation:
+
+- 80–100: SAFE
+- 60–79: WARNING
+- 30–59: ALERT
+- 0–29: EMERGENCY
+
+Make thresholds configurable through environment variables or system settings.
+
+contributingFactors examples:
+
+- abnormal_heart_rate
+- elevated_temperature
+- fall_detected
+- sos_pressed
+- geofence_exit
+- unusual_location
+- device_removed
+- low_battery
+- device_offline
+- route_deviation
+
+Indexes:
+
+- childId and evaluatedAt descending
+- deviceId and evaluatedAt descending
+- safetyStatus
+- telemetryId unique
+
+==================================================
+12. alerts
+==================================================
+
+Fields:
+
+{
+  _id,
+  alertId,
+  childId,
+  deviceId,
+  safetyAssessmentId,
+  type,
+  severity,
+  title,
+  message,
+  status,
+  source,
+  location,
+  sensorSnapshot,
+  contributingFactors,
+  recipientUserIds,
+  acknowledgedBy,
+  acknowledgedAt,
+  acknowledgmentNote,
+  resolvedBy,
+  resolvedAt,
+  resolutionNote,
+  escalatedAt,
+  notificationAttempts,
+  createdAt,
+  updatedAt
+}
+
+Alert types:
+
+- sos
+- fall
+- abnormal_heart_rate
+- high_temperature
+- low_temperature
+- geofence_exit
+- geofence_entry
+- route_deviation
+- tamper_detected
+- device_removed
+- device_offline
+- low_battery
+- safety_status_changed
+- combined_risk
+
+Severity:
+
+- info
+- low
+- medium
+- high
+- critical
+
+Status:
+
+- open
+- acknowledged
+- resolved
+- dismissed
+- escalated
+
+Indexes:
+
+- alertId unique
+- childId and createdAt descending
+- recipientUserIds and status
+- severity
+- status
+- createdAt
+
+==================================================
+13. alert_events
+==================================================
+
+Maintain a complete history of alert changes.
+
+Fields:
+
+{
+  _id,
+  alertId,
+  action,
+  performedByUserId,
+  previousStatus,
+  newStatus,
+  note,
+  metadata,
+  createdAt
+}
+
+Actions:
+
+- created
+- notification_sent
+- notification_failed
+- acknowledged
+- escalated
+- resolved
+- dismissed
+- reopened
+
+Indexes:
+
+- alertId and createdAt
+- performedByUserId
+
+==================================================
+14. emergency_contacts
+==================================================
+
+Fields:
+
+{
+  _id,
+  guardianId,
+  childId,
+  name,
+  relationship,
+  phone,
+  email,
+  priority,
+  canReceiveSMS,
+  canReceivePush,
+  canReceiveEmail,
+  active,
+  createdAt,
+  updatedAt
+}
+
+Indexes:
+
+- guardianId
+- childId
+- childId and priority
+
+==================================================
+15. notification_devices
+==================================================
+
+Stores Flutter push-notification tokens.
+
+Fields:
+
+{
+  _id,
+  userId,
+  platform,
+  pushToken,
+  deviceName,
+  appVersion,
+  active,
+  lastUsedAt,
+  createdAt,
+  updatedAt
+}
+
+Platform:
+
+- android
+- ios
+- web
+
+Indexes:
+
+- pushToken unique
+- userId
+- active
+
+==================================================
+16. notifications
+==================================================
+
+Fields:
+
+{
+  _id,
+  userId,
+  alertId,
+  type,
+  title,
+  body,
+  channel,
+  status,
+  providerMessageId,
+  sentAt,
+  deliveredAt,
+  readAt,
+  failedAt,
+  failureReason,
+  createdAt
+}
+
+Channel:
+
+- push
+- sms
+- email
+- in_app
+
+Status:
+
+- pending
+- sent
+- delivered
+- failed
+- read
+
+Indexes:
+
+- userId and createdAt descending
+- userId and readAt
+- alertId
+- status
+
+==================================================
+17. notification_preferences
+==================================================
+
+Fields:
+
+{
+  _id,
+  userId,
+  pushEnabled,
+  smsEnabled,
+  emailEnabled,
+  quietHours,
+  alertPreferences,
+  createdAt,
+  updatedAt
+}
+
+alertPreferences:
+
+{
+  sos,
+  fall,
+  abnormalHeartRate,
+  temperature,
+  geofence,
+  tamper,
+  lowBattery,
+  offline
+}
+
+==================================================
+18. child_timeline
+==================================================
+
+Fields:
+
+{
+  _id,
+  childId,
+  type,
+  title,
+  description,
+  severity,
+  relatedEntityType,
+  relatedEntityId,
+  location,
+  metadata,
+  occurredAt,
+  createdAt
+}
+
+Types:
+
+- location_update
+- safe_zone_entry
+- safe_zone_exit
+- alert_created
+- alert_acknowledged
+- alert_resolved
+- safety_status_changed
+- device_connected
+- device_disconnected
+- battery_low
+- sos_pressed
+- fall_detected
+- profile_updated
+
+Indexes:
+
+- childId and occurredAt descending
+- type
+- severity
+
+==================================================
+19. device_commands
+==================================================
+
+Used to send configuration commands to a wearable.
+
+Fields:
+
+{
+  _id,
+  commandId,
+  deviceId,
+  type,
+  payload,
+  status,
+  createdBy,
+  createdAt,
+  deliveredAt,
+  acknowledgedAt,
+  failedAt,
+  failureReason,
+  expiresAt
+}
+
+Types:
+
+- update_configuration
+- increase_tracking_frequency
+- return_to_normal_frequency
+- request_location
+- request_status
+- rotate_device_secret
+- restart
+- update_firmware_metadata
+
+Status:
+
+- pending
+- delivered
+- acknowledged
+- failed
+- expired
+
+Indexes:
+
+- commandId unique
+- deviceId and status
+- expiresAt
+
+==================================================
+20. audit_logs
+==================================================
+
+Fields:
+
+{
+  _id,
+  actorType,
+  actorId,
+  action,
+  entityType,
+  entityId,
+  requestId,
+  ipAddress,
+  userAgent,
+  changes,
+  metadata,
+  createdAt
+}
+
+actorType:
+
+- user
+- device
+- system
+- admin
+
+Never store:
+
+- Raw passwords
+- Raw refresh tokens
+- Raw device secrets
+- Full authentication headers
+
+Indexes:
+
+- actorId and createdAt
+- entityType and entityId
+- action
+- requestId
+- createdAt
+
+==================================================
+21. system_settings
+==================================================
+
+Fields:
+
+{
+  _id,
+  key,
+  value,
+  description,
+  category,
+  updatedBy,
+  createdAt,
+  updatedAt
+}
+
+Use for:
+
+- Safety thresholds
+- Telemetry retention settings
+- Device-offline threshold
+- Low-battery threshold
+- Alert escalation rules
+
+Unique index on key.
+
+API ENDPOINTS
+
+Create all of the following endpoints.
+
+==================================================
+HEALTH
+==================================================
+
+GET /api/v1/health
+
+Return:
+
+- status
+- API version
+- environment
+- MongoDB status
+- timestamp
+- uptime if supported
+- build version
+
+Do not expose sensitive information.
+
+GET /api/v1/health/ready
+
+- Check database availability.
+- Return 200 if ready.
+- Return 503 if unavailable.
+
+GET /api/v1/health/live
+
+- Return whether the process is alive.
+- Do not require database access.
+
+==================================================
+USER PROFILE
+==================================================
+
+GET /api/v1/users/me
+
+PATCH /api/v1/users/me
+
+DELETE /api/v1/users/me
+
+GET /api/v1/users/me/sessions
+
+DELETE /api/v1/users/me/sessions/[sessionId]
+
+Profile update fields:
+
+- fullName
+- phone
+- preferredLanguage
+- timezone
+- avatarUrl
+
+Deleting an account must:
+
+- Require password confirmation.
+- Soft-delete the user.
+- Revoke sessions.
+- Disable notification devices.
+- Record an audit log.
+- Preserve legally or operationally necessary alert records.
+
+==================================================
+CHILDREN
+==================================================
+
+POST /api/v1/children
+
+GET /api/v1/children
+
+GET /api/v1/children/[childId]
+
+PATCH /api/v1/children/[childId]
+
+DELETE /api/v1/children/[childId]
+
+GET /api/v1/children/[childId]/summary
+
+GET /api/v1/children/[childId]/current-status
+
+POST /api/v1/children/[childId]/guardians
+
+PATCH /api/v1/children/[childId]/guardians/[userId]
+
+DELETE /api/v1/children/[childId]/guardians/[userId]
+
+Child summary should include:
+
+- Current safety status
+- Safety score
+- Current location
+- Last location time
+- Heart rate
+- Temperature
+- Battery
+- Network status
+- Active alerts count
+- Device online/offline
+- Last seen
+- Current geofence state
+
+==================================================
+DEVICES
+==================================================
+
+Admin device management:
+
+POST /api/v1/admin/devices
+
+GET /api/v1/admin/devices
+
+GET /api/v1/admin/devices/[deviceId]
+
+PATCH /api/v1/admin/devices/[deviceId]
+
+POST /api/v1/admin/devices/[deviceId]/activate
+
+POST /api/v1/admin/devices/[deviceId]/block
+
+POST /api/v1/admin/devices/[deviceId]/unblock
+
+POST /api/v1/admin/devices/[deviceId]/rotate-secret
+
+DELETE /api/v1/admin/devices/[deviceId]
+
+Guardian device endpoints:
+
+GET /api/v1/devices
+
+GET /api/v1/devices/[deviceId]
+
+POST /api/v1/devices/[deviceId]/pairing-code
+
+POST /api/v1/devices/pair
+
+POST /api/v1/devices/[deviceId]/unpair
+
+GET /api/v1/devices/[deviceId]/status
+
+GET /api/v1/devices/[deviceId]/configuration
+
+PATCH /api/v1/devices/[deviceId]/configuration
+
+POST /api/v1/devices/[deviceId]/commands
+
+GET /api/v1/devices/[deviceId]/commands
+
+Device polling:
+
+GET /api/v1/device/commands/pending
+
+POST /api/v1/device/commands/[commandId]/acknowledge
+
+Pair request input:
+
+{
+  "pairingCode": "123456",
+  "childId": "mongodb-id",
+  "deviceName": "Abir's Safety Band"
+}
+
+Pairing must be transactional where supported.
+
+Pairing requirements:
+
+- Verify pairing code.
+- Verify pairing-code expiration.
+- Verify device is unpaired.
+- Verify child belongs to guardian.
+- Attach device to child.
+- Set child activeDeviceId.
+- Set device ownerGuardianId.
+- Create timeline event.
+- Create audit log.
+- Mark pairing code as used.
+
+==================================================
+TELEMETRY INGESTION
+==================================================
+
+POST /api/v1/device/telemetry
+
+Protected by device authentication.
+
+Example request:
+
+{
+  "sequenceNumber": 1288,
+  "recordedAt": "2026-07-23T12:10:00.000Z",
+  "heartRate": 118,
+  "temperature": 37.5,
+  "accelerometer": {
+    "x": 0.1,
+    "y": 0.2,
+    "z": 9.7
+  },
+  "gyroscope": {
+    "x": 0.02,
+    "y": 0.01,
+    "z": 0.03
+  },
+  "fall": {
+    "detected": false,
+    "confidence": 0.08,
+    "impactMagnitude": 1.2
+  },
+  "sos": {
+    "pressed": false,
+    "pressDurationMs": 0
+  },
+  "tamper": {
+    "detected": false,
+    "type": null
+  },
+  "battery": {
+    "percentage": 74,
+    "charging": false,
+    "voltage": 3.9
+  },
+  "network": {
+    "type": "GPRS",
+    "signalStrength": 71
+  },
+  "location": {
+    "latitude": 23.8103,
+    "longitude": 90.4125,
+    "accuracy": 8,
+    "speed": 1.4,
+    "heading": 180,
+    "altitude": 12
+  }
+}
+
+Telemetry pipeline:
+
+1. Authenticate device.
+2. Validate payload.
+3. Reject duplicate sequence numbers safely.
+4. Save telemetry.
+5. Normalize and save location.
+6. Update device current state.
+7. Update device last-seen information.
+8. Evaluate geofences.
+9. Run safety evaluation.
+10. Save safety assessment.
+11. Determine whether alert creation is required.
+12. Prevent duplicate alert flooding.
+13. Create alert where required.
+14. Add child-timeline events.
+15. Create notification records.
+16. Trigger push/SMS/email adapter asynchronously where possible.
+17. Return acknowledgement quickly.
+
+Response:
+
+{
+  "success": true,
+  "message": "Telemetry accepted",
+  "data": {
+    "telemetryId": "...",
+    "sequenceNumber": 1288,
+    "safetyStatus": "SAFE",
+    "safetyScore": 92,
+    "serverTime": "...",
+    "nextTelemetryIntervalSeconds": 60,
+    "pendingCommandCount": 0
+  }
+}
+
+Also create:
+
+POST /api/v1/device/heartbeat
+
+Input:
+
+{
+  "batteryLevel": 74,
+  "charging": false,
+  "firmwareVersion": "1.0.2",
+  "networkType": "GPRS",
+  "signalStrength": 68
+}
+
+POST /api/v1/device/sos
+
+This endpoint must prioritize emergency processing.
+
+POST /api/v1/device/location
+
+Used for location-only updates.
+
+POST /api/v1/device/status
+
+Used for device health and capability reports.
+
+==================================================
+GUARDIAN TELEMETRY AND HEALTH APIs
+==================================================
+
+GET /api/v1/children/[childId]/telemetry
+
+Query parameters:
+
+- from
+- to
+- page
+- limit
+- sort
+- fields
+
+GET /api/v1/children/[childId]/health/latest
+
+GET /api/v1/children/[childId]/health/history
+
+GET /api/v1/children/[childId]/health/summary
+
+Health summary should include:
+
+- Minimum heart rate
+- Maximum heart rate
+- Average heart rate
+- Latest heart rate
+- Minimum temperature
+- Maximum temperature
+- Average temperature
+- Fall count
+- SOS count
+- Data completeness
+- Date range
+
+Do not label this as a medical diagnosis.
+
+Add a response disclaimer:
+
+"This information is provided for safety monitoring and is not a medical diagnosis."
+
+==================================================
+LOCATION APIs
+==================================================
+
+GET /api/v1/children/[childId]/locations
+
+GET /api/v1/children/[childId]/locations/latest
+
+GET /api/v1/children/[childId]/locations/route
+
+GET /api/v1/children/[childId]/locations/nearby
+
+Route endpoint parameters:
+
+- from
+- to
+- simplify
+- maximumPoints
+
+Nearby endpoint parameters:
+
+- latitude
+- longitude
+- radiusMeters
+
+Return GeoJSON-compatible data where useful.
+
+Protect exact location data carefully.
+
+Only authorized guardians may access it.
+
+==================================================
+GEOFENCE APIs
+==================================================
+
+POST /api/v1/children/[childId]/geofences
+
+GET /api/v1/children/[childId]/geofences
+
+GET /api/v1/children/[childId]/geofences/[geofenceId]
+
+PATCH /api/v1/children/[childId]/geofences/[geofenceId]
+
+DELETE /api/v1/children/[childId]/geofences/[geofenceId]
+
+POST /api/v1/children/[childId]/geofences/[geofenceId]/activate
+
+POST /api/v1/children/[childId]/geofences/[geofenceId]/deactivate
+
+GET /api/v1/children/[childId]/geofence-status
+
+Geofence evaluation:
+
+For circular geofences:
+
+- Calculate geodesic distance.
+- Compare distance to radius.
+- Add configurable hysteresis to prevent boundary alert spam.
+
+For polygon geofences:
+
+- Use MongoDB geospatial operations or a reliable point-in-polygon implementation.
+
+Create alerts only on actual state transitions:
+
+- inside → outside
+- outside → inside
+
+Do not generate an alert on every telemetry record.
+
+Respect schedules and time zones.
+
+==================================================
+SAFETY ASSESSMENT
+==================================================
+
+POST /api/v1/safety/evaluate
+
+For internal/admin testing.
+
+GET /api/v1/children/[childId]/safety/latest
+
+GET /api/v1/children/[childId]/safety/history
+
+GET /api/v1/children/[childId]/safety/summary
+
+Create:
+
+src/ai/safety-engine.ts
+
+The safety engine must support:
+
+1. Rule-based mode
+2. External AI mode
+3. Hybrid mode
+
+Environment variables:
+
+AI_MODE=rule_engine|external_ai|hybrid
+AI_SERVICE_URL=
+AI_SERVICE_API_KEY=
+AI_REQUEST_TIMEOUT_MS=
+
+Rule-based safety signals:
+
+Immediate EMERGENCY:
+
+- SOS pressed
+- Severe fall with high confidence
+- Fall plus abnormal heart rate
+- Tamper plus location movement
+- Multiple critical signals together
+
+Potential ALERT:
+
+- Geofence exit
+- Strong route deviation
+- Persistently abnormal heart rate
+- High temperature
+- Device removal
+- Fall with moderate confidence
+
+Potential WARNING:
+
+- Low battery
+- Reduced signal
+- Mildly abnormal sensor readings
+- Device has not reported recently
+- Minor route irregularity
+
+SAFE:
+
+- No concerning signals
+- Sensor values are within configured ranges
+- Device is online
+- No active emergency event
+
+Important:
+
+- Heart rate must never independently be treated as a medical diagnosis.
+- Use age-aware thresholds where possible.
+- Make thresholds configurable.
+- Use multiple signals to reduce false alarms.
+- Include confidence and contributing factors.
+- Record which rule produced each result.
+- Make the rule engine deterministic and testable.
+
+External AI request:
+
+{
+  "childId": "...",
+  "deviceId": "...",
+  "recordedAt": "...",
+  "features": {
+    "heartRate": 118,
+    "temperature": 37.5,
+    "accelerationMagnitude": 9.9,
+    "fallConfidence": 0.08,
+    "speed": 1.4,
+    "insideSafeZone": true,
+    "routeDeviationScore": 0.1,
+    "tamperDetected": false,
+    "sosPressed": false
+  }
+}
+
+Expected AI response:
+
+{
+  "safetyScore": 92,
+  "safetyStatus": "SAFE",
+  "confidence": 0.89,
+  "contributingFactors": [],
+  "modelName": "random_forest",
+  "modelVersion": "0.1.0"
+}
+
+If the AI service fails:
+
+- Do not fail telemetry ingestion.
+- Use the local rule engine.
+- Record that fallback occurred.
+- Log the AI-service error safely.
+- Do not expose API keys or internal errors.
+
+==================================================
+ALERT APIs
+==================================================
+
+GET /api/v1/alerts
+
+Filters:
+
+- childId
+- type
+- severity
+- status
+- from
+- to
+- page
+- limit
+
+GET /api/v1/alerts/[alertId]
+
+POST /api/v1/alerts/[alertId]/acknowledge
+
+Input:
+
+{
+  "note": "I contacted the child."
+}
+
+POST /api/v1/alerts/[alertId]/resolve
+
+Input:
+
+{
+  "resolutionNote": "Child is safe and has returned home."
+}
+
+POST /api/v1/alerts/[alertId]/dismiss
+
+POST /api/v1/alerts/[alertId]/escalate
+
+GET /api/v1/alerts/[alertId]/events
+
+Alert deduplication:
+
+Do not create unlimited duplicate alerts.
+
+Use deduplication windows.
+
+Example:
+
+- Do not create another identical low-battery alert for the same device within one hour.
+- Do not create repeated geofence-exit alerts until the child re-enters and exits again.
+- SOS events must always be preserved.
+- Escalate an existing unresolved alert when severity increases.
+- Combined risk may upgrade an existing alert.
+
+==================================================
+DASHBOARD
+==================================================
+
+GET /api/v1/dashboard
+
+Return guardian-level dashboard data:
+
+{
+  "guardian": {},
+  "summary": {
+    "totalChildren": 2,
+    "activeDevices": 2,
+    "offlineDevices": 0,
+    "openAlerts": 1,
+    "criticalAlerts": 0
+  },
+  "children": [
+    {
+      "childId": "...",
+      "fullName": "...",
+      "safetyStatus": "SAFE",
+      "safetyScore": 92,
+      "currentLocation": {},
+      "heartRate": 88,
+      "temperature": 36.8,
+      "batteryLevel": 74,
+      "deviceOnline": true,
+      "lastSeenAt": "...",
+      "activeAlerts": 0
+    }
+  ],
+  "recentAlerts": [],
+  "recentTimeline": []
+}
+
+Add:
+
+GET /api/v1/dashboard/summary
+
+GET /api/v1/dashboard/map
+
+GET /api/v1/dashboard/recent-activity
+
+==================================================
+TIMELINE
+==================================================
+
+GET /api/v1/children/[childId]/timeline
+
+Filters:
+
+- type
+- severity
+- from
+- to
+- page
+- limit
+
+Create timeline events for meaningful changes, not every telemetry record.
+
+==================================================
+EMERGENCY CONTACTS
+==================================================
+
+POST /api/v1/children/[childId]/emergency-contacts
+
+GET /api/v1/children/[childId]/emergency-contacts
+
+PATCH /api/v1/children/[childId]/emergency-contacts/[contactId]
+
+DELETE /api/v1/children/[childId]/emergency-contacts/[contactId]
+
+POST /api/v1/children/[childId]/emergency-contacts/reorder
+
+Require at least one primary emergency contact before activating emergency escalation.
+
+==================================================
+NOTIFICATIONS
+==================================================
+
+POST /api/v1/notifications/register-device
+
+Input:
+
+{
+  "platform": "android",
+  "pushToken": "firebase-device-token",
+  "deviceName": "Samsung S24 Ultra",
+  "appVersion": "1.0.0"
+}
+
+Although Firebase is not used as the database, allow Firebase Cloud Messaging to be used only as an optional push provider.
+
+Create a notification provider interface:
+
+interface NotificationProvider {
+  sendPush(...): Promise<NotificationResult>;
+  sendSMS(...): Promise<NotificationResult>;
+  sendEmail(...): Promise<NotificationResult>;
+}
+
+Create:
+
+- ConsoleNotificationProvider for local development
+- FirebasePushProvider adapter placeholder with complete integration structure
+- SMS provider adapter interface
+- Email provider adapter interface
+
+Provider availability must depend on environment variables.
+
+Notification endpoints:
+
+GET /api/v1/notifications
+
+GET /api/v1/notifications/unread-count
+
+POST /api/v1/notifications/[notificationId]/read
+
+POST /api/v1/notifications/read-all
+
+DELETE /api/v1/notifications/[notificationId]
+
+GET /api/v1/notification-preferences
+
+PATCH /api/v1/notification-preferences
+
+==================================================
+ADMIN APIs
+==================================================
+
+GET /api/v1/admin/dashboard
+
+GET /api/v1/admin/users
+
+GET /api/v1/admin/users/[userId]
+
+POST /api/v1/admin/users/[userId]/suspend
+
+POST /api/v1/admin/users/[userId]/activate
+
+GET /api/v1/admin/alerts
+
+GET /api/v1/admin/audit-logs
+
+GET /api/v1/admin/system-settings
+
+PATCH /api/v1/admin/system-settings/[key]
+
+GET /api/v1/admin/system-health
+
+All admin actions must create audit logs.
+
+SECURITY REQUIREMENTS
+
+Implement the following:
+
+1. Password hashing with bcryptjs.
+2. JWT access tokens with jose.
+3. Refresh-token hashing using SHA-256.
+4. Device secret hashing.
+5. HMAC device request signatures.
+6. Timing-safe secret comparisons.
+7. Role-based access control.
+8. Ownership-based access control.
+9. Request validation with Zod.
+10. Request-size limits.
+11. CORS allowlist.
+12. Rate limiting.
+13. Failed-login throttling.
+14. Account lockout.
+15. Secure error messages.
+16. No stack traces in production responses.
+17. Sensitive-field redaction in logs.
+18. Security headers.
+19. Audit logs.
+20. Protection against mass assignment.
+21. Protection against NoSQL injection.
+22. Validation of MongoDB ObjectId values.
+23. Refresh-token rotation.
+24. Session revocation.
+25. Pairing-code expiration and attempt limits.
+26. Device nonce replay protection.
+27. Timestamp validation for device requests.
+28. Constant-time HMAC comparison.
+29. Minimal permissions.
+30. Environment-variable validation.
+
+Do not accept raw MongoDB filters from API clients.
+
+Do not spread untrusted request bodies directly into database updates.
+
+Build explicit allowed-field update objects.
+
+RATE LIMITING
+
+Create a reusable rate limiter.
+
+Support Vercel/serverless deployment.
+
+If no external Redis service is configured, implement a development in-memory fallback and clearly document that it is not reliable across serverless instances.
+
+Separate policies:
+
+- Login: 5 attempts per 15 minutes per IP/email
+- Registration: 5 per hour per IP
+- Password reset: 3 per hour per account/IP
+- Email verification request: 3 per hour
+- Guardian APIs: configurable
+- Device telemetry: configurable per device
+- SOS: do not block genuine emergencies, but prevent abuse
+- Pairing attempts: strict limit
+- Admin endpoints: strict limit
+
+Create a rate-limiter abstraction so Upstash Redis can be added later without changing route handlers.
+
+CORS
+
+Create environment variable:
+
+ALLOWED_ORIGINS=
+
+Support:
+
+- Flutter mobile application
+- Local development tools
+- Admin testing tools
+
+Do not use wildcard origins with credentials in production.
+
+Implement OPTIONS handling where necessary.
+
+LOGGING
+
+Create structured JSON logging.
+
+Include:
+
+- requestId
+- route
+- method
+- status
+- duration
+- actorType
+- actorId
+- environment
+
+Never log:
+
+- Passwords
+- Authorization headers
+- Raw refresh tokens
+- Device secrets
+- Reset tokens
+- Verification tokens
+- Full medical notes
+
+Create redaction helpers.
+
+ERROR CLASSES
+
+Create custom errors:
+
+- AppError
+- ValidationError
+- AuthenticationError
+- AuthorizationError
+- NotFoundError
+- ConflictError
+- RateLimitError
+- DatabaseError
+- DeviceAuthenticationError
+- ExternalServiceError
+
+Each error must map to:
+
+- HTTP status
+- Safe client message
+- Internal log message
+- Stable error code
+
+Suggested error codes:
+
+- VALIDATION_ERROR
+- AUTHENTICATION_REQUIRED
+- INVALID_CREDENTIALS
+- ACCESS_DENIED
+- RESOURCE_NOT_FOUND
+- DUPLICATE_RESOURCE
+- RATE_LIMIT_EXCEEDED
+- INVALID_DEVICE_SIGNATURE
+- DEVICE_BLOCKED
+- DEVICE_NOT_PAIRED
+- DUPLICATE_TELEMETRY
+- DATABASE_UNAVAILABLE
+- EXTERNAL_AI_UNAVAILABLE
+- INTERNAL_SERVER_ERROR
+
+VALIDATION
+
+Create Zod schemas for every request.
+
+Create reusable validation schemas:
+
+- objectIdSchema
+- emailSchema
+- phoneSchema
+- passwordSchema
+- paginationSchema
+- dateRangeSchema
+- geoPointSchema
+- heartRateSchema
+- temperatureSchema
+- accelerometerSchema
+- gyroscopeSchema
+- telemetrySchema
+
+Password policy:
+
+- Minimum 10 characters
+- At least one uppercase character
+- At least one lowercase character
+- At least one number
+- At least one special character
+- Reject common weak passwords where practical
+
+Bangladesh phone support:
+
+- +8801XXXXXXXXX
+- 01XXXXXXXXX
+
+Normalize local numbers to +880 format.
+
+PAGINATION
+
+Use page/limit pagination for normal management lists.
+
+Default:
+
+- page: 1
+- limit: 20
+- maximum limit: 100
+
+For large telemetry and timeline data, support cursor pagination as an optional enhancement.
+
+SORTING
+
+Only allow predefined sortable fields.
+
+Never pass arbitrary client sorting objects to MongoDB.
+
+DATABASE INDEX SCRIPT
+
+Create:
+
+scripts/create-indexes.ts
+
+It must:
+
+- Connect to MongoDB.
+- Create all indexes.
+- Print each created index.
+- Be idempotent.
+- Handle existing indexes safely.
+- Exit with correct status.
+- Never delete existing data.
+
+SEED SCRIPT
+
+Create:
+
+scripts/seed.ts
+
+Seed:
+
+- One super admin
+- One guardian
+- One child
+- One wearable device
+- One paired relationship
+- One circular safe zone
+- Sample telemetry
+- Sample safety assessment
+- Sample alert
+- Sample timeline events
+- Sample emergency contact
+
+Use environment variables or clearly documented development-only credentials.
+
+Never seed default passwords in production.
+
+API DOCUMENTATION
+
+Create either:
+
+- A generated OpenAPI 3.1 JSON endpoint at `/api/openapi`, or
+- A static OpenAPI file in the project
+
+Also create a minimal API documentation page at `/docs` or `/api-docs`.
+
+Document:
+
+- Authentication headers
+- Device authentication headers
+- Request bodies
+- Response bodies
+- Status codes
+- Pagination
+- Error format
+- Example telemetry payload
+- Example alert lifecycle
+- Example pairing flow
+
+Do not build a complex Swagger UI unless necessary.
+
+A clean HTML API endpoint listing is sufficient.
+
+TESTING
+
+Use Vitest or Jest.
+
+Create unit tests for:
+
+- Password hashing
+- JWT generation and verification
+- Refresh-token rotation
+- Refresh-token reuse detection
+- Device HMAC verification
+- Device nonce replay protection
+- Phone normalization
+- Telemetry validation
+- Safety rule engine
+- Safety score mapping
+- Geofence calculations
+- Geofence transition logic
+- Alert deduplication
+- Role authorization
+- Child-access authorization
+- API response helpers
+
+Create integration tests for:
+
+- Registration
+- Login
+- Refresh
+- Logout
+- Child creation
+- Device pairing
+- Telemetry ingestion
+- SOS ingestion
+- Alert creation
+- Alert acknowledgment
+- Dashboard retrieval
+
+Use a separate test database.
+
+Do not run tests against production.
+
+ENVIRONMENT VARIABLES
+
+Create `.env.example` containing:
+
+NODE_ENV=development
+APP_NAME=SafeChild AI
+APP_URL=http://localhost:3000
+API_VERSION=v1
+
+MONGODB_URI=
+MONGODB_DB_NAME=safechild_ai
+
+JWT_ACCESS_SECRET=
+JWT_ACCESS_EXPIRES_IN=15m
+REFRESH_TOKEN_EXPIRES_DAYS=30
+
+TOKEN_HASH_PEPPER=
+DEVICE_SECRET_PEPPER=
+FIELD_ENCRYPTION_KEY=
+
+ALLOWED_ORIGINS=http://localhost:3000
+TRUST_PROXY=false
+
+BCRYPT_ROUNDS=12
+
+TELEMETRY_RETENTION_DAYS=90
+LOCATION_RETENTION_DAYS=180
+
+DEVICE_OFFLINE_AFTER_MINUTES=5
+LOW_BATTERY_THRESHOLD=20
+
+SAFE_SCORE_MIN=80
+WARNING_SCORE_MIN=60
+ALERT_SCORE_MIN=30
+
+AI_MODE=rule_engine
+AI_SERVICE_URL=
+AI_SERVICE_API_KEY=
+AI_REQUEST_TIMEOUT_MS=5000
+
+RATE_LIMIT_PROVIDER=memory
+UPSTASH_REDIS_REST_URL=
+UPSTASH_REDIS_REST_TOKEN=
+
+FCM_PROJECT_ID=
+FCM_CLIENT_EMAIL=
+FCM_PRIVATE_KEY=
+
+SMS_PROVIDER=console
+SMS_API_URL=
+SMS_API_KEY=
+
+EMAIL_PROVIDER=console
+EMAIL_FROM=
+EMAIL_API_KEY=
+
+LOG_LEVEL=info
+
+VERCEL_ENV=
+
+Validate environment variables at application startup using Zod.
+
+FIELD ENCRYPTION
+
+Create utilities to encrypt highly sensitive child fields:
+
+- Medical notes
+- Allergies
+- Medications
+
+Use AES-256-GCM.
+
+Store:
+
+{
+  ciphertext,
+  iv,
+  authTag,
+  version
+}
+
+Never use the JWT secret as an encryption key.
+
+Use FIELD_ENCRYPTION_KEY.
+
+Provide:
+
+- encryptField()
+- decryptField()
+- rotateEncryptedField() architecture
+
+If encryption configuration is missing in production, fail securely.
+
+BACKGROUND OR SCHEDULED OPERATIONS
+
+Because this is deployed on Vercel, do not build a permanently running process.
+
+Create scheduled-job-compatible API routes protected by CRON_SECRET:
+
+POST /api/v1/internal/jobs/check-offline-devices
+
+Responsibilities:
+
+- Find devices whose lastSeenAt exceeds the offline threshold.
+- Create device-offline alerts.
+- Avoid duplicate alerts.
+- Create timeline events.
+- Notify guardians.
+
+POST /api/v1/internal/jobs/escalate-alerts
+
+Responsibilities:
+
+- Find unacknowledged high or critical alerts.
+- Escalate according to configured duration.
+- Notify emergency contacts.
+- Record alert events.
+
+POST /api/v1/internal/jobs/cleanup
+
+Responsibilities:
+
+- Remove expired non-TTL temporary data where necessary.
+- Mark expired commands.
+- Clean consumed nonces.
+- Never delete active emergency evidence incorrectly.
+
+Protect these endpoints using:
+
+Authorization: Bearer CRON_SECRET
+
+Add Vercel cron configuration only as an optional example.
+
+DEVICE OFFLINE LOGIC
+
+A device is online when:
+
+currentTime - lastSeenAt <= DEVICE_OFFLINE_AFTER_MINUTES
+
+A device is offline when it exceeds that duration.
+
+Do not create repeated offline alerts.
+
+Resolve the active offline alert automatically when the device reconnects.
+
+Create:
+
+- device_disconnected timeline event
+- device_connected timeline event
+
+ROUTE-DEVIATION ARCHITECTURE
+
+Do not implement a highly advanced AI route-anomaly model initially.
+
+Create a clean extensible service:
+
+RouteAnomalyService
+
+Initial implementation can:
+
+- Compare current GPS point against expected route points.
+- Calculate nearest distance to expected path.
+- Produce routeDeviationScore from 0 to 1.
+- Require multiple consecutive deviations before alerting.
+- Ignore poor GPS accuracy.
+- Make threshold configurable.
+
+Later it should be replaceable with a Python AI service.
+
+DATA PRIVACY
+
+Treat the following as highly sensitive:
+
+- Child identity
+- Exact GPS location
+- Medical notes
+- Health measurements
+- School information
+- Guardian contact information
+
+Rules:
+
+- Never expose one guardian’s child to another guardian.
+- Verify ownership or shared-access permission on every child route.
+- Use minimal response DTOs.
+- Hide deleted records.
+- Do not expose internal database fields.
+- Use field-level encryption for highly sensitive notes.
+- Log access to critical child/location information where practical.
+- Include a privacy note in README.
+- Do not claim regulatory compliance unless fully implemented and verified.
+
+TIME AND DATE HANDLING
+
+- Store all dates in UTC.
+- Return ISO-8601 timestamps.
+- Store guardian timezone separately.
+- Evaluate geofence schedules using configured timezone.
+- Never rely on server-local time.
+
+TRANSACTIONS
+
+Use MongoDB sessions and transactions where Atlas deployment supports them for:
+
+- Device pairing
+- Device unpairing
+- Guardian transfer
+- Alert status transition plus event creation
+- Password reset plus session revocation
+
+If transactions are unavailable in a development environment, fail clearly or implement carefully documented compensating logic.
+
+IDEMPOTENCY
+
+Support an optional:
+
+Idempotency-Key
+
+For:
+
+- Device pairing
+- SOS requests
+- Alert acknowledgment
+- Alert resolution
+- High-value administrative actions
+
+Store idempotency records with expiration.
+
+Prevent duplicate processing.
+
+PROJECT README
+
+Create a comprehensive README containing:
+
+1. Project overview
+2. Architecture
+3. Technology choices
+4. Folder structure
+5. Installation
+6. MongoDB Atlas setup
+7. Environment variables
+8. Running locally
+9. Creating indexes
+10. Running seed script
+11. Running tests
+12. API authentication
+13. Device authentication
+14. Device pairing flow
+15. Telemetry flow
+16. AI safety-evaluation flow
+17. Alert lifecycle
+18. Deploying to Vercel
+19. Security notes
+20. Privacy notes
+21. Current limitations
+22. Future AI integration
+23. Example curl requests
+
+CURL EXAMPLES
+
+Include curl examples for:
+
+- Register
+- Login
+- Refresh token
+- Create child
+- Pair device
+- Send telemetry
+- Send SOS
+- Create geofence
+- Fetch dashboard
+- Fetch latest location
+- Acknowledge alert
+
+PACKAGE SCRIPTS
+
+Create package.json scripts:
+
+"dev"
+"build"
+"start"
+"lint"
+"typecheck"
+"test"
+"test:watch"
+"test:coverage"
+"db:indexes"
+"db:seed"
+
+VERCEL REQUIREMENTS
+
+Ensure:
+
+- Project builds successfully on Vercel.
+- Route handlers use Node.js runtime when crypto or MongoDB functionality requires it.
+- Do not use unsupported long-running processes.
+- Do not open a new MongoDB client for every request.
+- Do not depend on local filesystem persistence.
+- Do not store sessions in memory.
+- Do not store critical rate-limit data only in memory in production.
+- Do not use WebSockets as a core requirement.
+- Flutter can poll APIs initially.
+- Push notifications can be added through provider adapters.
+
+Add where appropriate:
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+Do not add these unnecessarily to static documentation pages.
+
+CODE QUALITY
+
+- Use named exports consistently.
+- Use path aliases such as @/src.
+- Add comments only where they clarify security or architecture.
+- Avoid huge files.
+- Avoid duplicate logic.
+- Keep route handlers thin.
+- Make services independently testable.
+- Make repositories independently testable.
+- Create DTO mapping functions.
+- Create domain types.
+- Validate database results where practical.
+- Handle duplicate-key errors cleanly.
+- Handle invalid ObjectId values before database queries.
+
+DELIVERABLE FORMAT
+
+Generate the project in phases.
+
+PHASE 1
+
+First output:
+
+1. Final architecture explanation
+2. Complete directory tree
+3. Database collection summary
+4. API endpoint summary
+5. Authentication flow
+6. Telemetry-processing flow
+7. Alert-processing flow
+8. Dependency list
+
+Do not generate code before showing the plan.
+
+PHASE 2
+
+Then generate:
+
+- package.json
+- tsconfig.json
+- eslint configuration
+- prettier configuration
+- .env.example
+- Next.js configuration
+- app layout
+- minimal backend page
+- health endpoints
+
+PHASE 3
+
+Generate:
+
+- MongoDB connection
+- Collection constants
+- Database types
+- Index creation script
+- Seed script
+
+PHASE 4
+
+Generate:
+
+- Error classes
+- API response helpers
+- Request ID helper
+- Logging
+- Environment validation
+- Validation utilities
+- Encryption utilities
+
+PHASE 5
+
+Generate the complete authentication system.
+
+PHASE 6
+
+Generate users, children, and guardian-access features.
+
+PHASE 7
+
+Generate device registration, pairing, configuration, commands, and authentication.
+
+PHASE 8
+
+Generate telemetry, location, geofence, safety-engine, and route-deviation services.
+
+PHASE 9
+
+Generate alerts, timeline, notifications, emergency contacts, and dashboard.
+
+PHASE 10
+
+Generate admin routes and internal scheduled-job routes.
+
+PHASE 11
+
+Generate tests, OpenAPI documentation, README, curl examples, and Vercel deployment instructions.
+
+For every phase:
+
+- Show the file path.
+- Provide the full file content.
+- Do not omit imports.
+- Do not write "same as above."
+- Do not provide partial snippets for core files.
+- Ensure files compile together.
+- Check route paths for consistency.
+- Check types for consistency.
+- Check imports for consistency.
+- Check environment-variable names for consistency.
+
+At the end, perform a complete self-review.
+
+SELF-REVIEW CHECKLIST
+
+Verify:
+
+- npm install succeeds.
+- TypeScript compilation succeeds.
+- Next.js build succeeds.
+- All route imports resolve.
+- MongoDB client is reused.
+- Authentication is secure.
+- Refresh rotation works.
+- Device HMAC works.
+- Child authorization is enforced.
+- No sensitive fields are returned.
+- Telemetry is validated.
+- Duplicate telemetry is handled.
+- Geofence transitions do not spam.
+- Safety assessments are saved.
+- Alerts are deduplicated.
+- Notifications are abstracted.
+- Indexes match queries.
+- Tests cover critical logic.
+- Vercel deployment is supported.
+- README instructions are complete.
+
+If any requested feature creates a conflict, explain the conflict and choose the more secure implementation.
+
+Begin with PHASE 1 only.

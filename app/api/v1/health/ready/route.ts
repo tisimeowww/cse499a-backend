@@ -1,0 +1,1 @@
+import{pingDatabase}from"@/src/db/mongodb";import{successResponse,errorResponse}from"@/src/utils/api-response";import{AppError}from"@/src/errors/app-error";export async function GET(){return await pingDatabase()?successResponse({ready:true}):errorResponse(new AppError("DATABASE_UNAVAILABLE",503,"Service unavailable"))}
